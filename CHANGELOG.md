@@ -1,5 +1,9 @@
 # Loxone integration changelog
 
+## 0.1.2
+
+- Add setup logging
+
 ## 0.1.1
 
 Initial release for Unfolded Circle Remote Two/3.

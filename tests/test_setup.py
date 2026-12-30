@@ -47,13 +47,26 @@ def test_setup_saves_serial_name_and_token(monkeypatch):
         (ConnectionError(), IntegrationSetupError.CONNECTION_REFUSED),
     ],
 )
-def test_setup_errors_close_client(monkeypatch, exception, expected):
+def test_setup_errors_close_client(monkeypatch, caplog, exception, expected):
     client = Mock(open=AsyncMock(side_effect=exception), close=AsyncMock())
     monkeypatch.setattr(loxone_setup, "LoxoneConnection", lambda *_args, **_kwargs: client)
     result = asyncio.run(flow().query_device({"address": "host", "username": "user", "password": "pass"}))
     assert isinstance(result, SetupError)
     assert result.error_type == expected
     client.close.assert_awaited_once()
+    assert any(record.exc_info and record.exc_info[1] is exception for record in caplog.records)
+
+
+@pytest.mark.parametrize("exception", [ValueError("invalid value"), TypeError("invalid type")])
+def test_setup_invalid_values_log_exception_and_redisplay_form(monkeypatch, caplog, exception):
+    client = Mock(open=AsyncMock(side_effect=exception), close=AsyncMock())
+    monkeypatch.setattr(loxone_setup, "LoxoneConnection", lambda *_args, **_kwargs: client)
+
+    result = asyncio.run(flow().query_device({"address": "host", "username": "user", "password": "pass"}))
+
+    assert isinstance(result, RequestUserInput)
+    client.close.assert_awaited_once()
+    assert any(record.exc_info and record.exc_info[1] is exception for record in caplog.records)
 
 
 def test_missing_fields_redisplay_form():

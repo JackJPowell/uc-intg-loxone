@@ -85,16 +85,20 @@ class DeviceSetupFlow(BaseSetupFlow[DeviceConfig]):
             config.name = config.name or info.get("msName") or f"Loxone {serial}"
             return config
         except LoxoneUnauthorisedError:
+            _LOG.exception("Miniserver setup authentication failed")
             return SetupError(IntegrationSetupError.AUTHORIZATION_ERROR)
         except ValueError, TypeError:
+            _LOG.exception("Invalid value or type during Miniserver setup")
             return self.get_manual_entry_form()
         except TimeoutError:
+            _LOG.exception("Miniserver setup timed out")
             return SetupError(IntegrationSetupError.TIMEOUT)
         except LoxoneException, OSError:
+            _LOG.exception("Miniserver setup connection failed")
             return SetupError(IntegrationSetupError.CONNECTION_REFUSED)
         finally:
             if client is not None:
                 try:
                     await client.close()
                 except Exception:
-                    _LOG.warning("Unable to close setup connection")
+                    _LOG.exception("Unable to close setup connection")

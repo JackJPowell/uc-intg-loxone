@@ -1,31 +1,23 @@
 [project]
-# TODO: Update project name to match your integration
-name = "uc-intg-template"
+name = "uc-intg-loxone"
 version = "0.1.0"
-description = "Unfolded Circle Integration Template"
+description = "Unfolded Circle Loxone Integration"
 readme = "README.md"
 requires-python = ">=3.14"
 license = "MPL-2.0"
 
-# TODO: Update author information
 authors = [
-    { name = "Your Name", email = "your.email@example.com" }
+    { name = "Jack Powell" }
 ]
 
-# TODO: Update repository URL
-urls.Homepage = "https://github.com/yourusername/uc-intg-yourdevice"
-urls.Repository = "https://github.com/yourusername/uc-intg-yourdevice"
+urls.Homepage = "https://github.com/JackJPowell/uc-intg-loxone"
+urls.Repository = "https://github.com/JackJPowell/uc-intg-loxone"
 
 dependencies = [
-    # Core dependencies
     "ucapi==0.8.0",
-    "ucapi-framework==1.14.0",
+    "ucapi-framework==1.14.2",
     "pyee>=9.0",
-    
-    # Discovery protocols
-    
-    # TODO: Add your device-specific library here
-    # "your-device-library==1.0.0",
+    "pyloxone-api==0.7.5",
 ]
 
 [dependency-groups]
@@ -49,15 +41,15 @@ line-length = 120
 select = ["E4", "E7", "E9", "F", "I"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["const", "device", "discover", "driver", "media_player", "setup"]
+known-first-party = ["button", "climate", "const", "controls", "cover", "device", "driver", "entity", "light", "media_player", "number", "sensor", "setup", "switch"]
 
 [tool.ty.environment]
 python-version = "3.14"
-extra-paths = ["intg-template"]
+extra-paths = ["intg-loxone"]
 
 [tool.ty.src]
-include = ["intg-template"]
+include = ["intg-loxone"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["intg-template"]
+pythonpath = ["intg-loxone"]

@@ -17,24 +17,21 @@ uv sync
 
 Run the code checks on a local developer machine:
 
-> **Note:** Replace `intg-template` with your integration folder name.
-
 ```shell
-uv run ruff check intg-template
+uv run ruff check intg-loxone tests
 uv run ty check
 uv run pytest
 ```
 
-When renaming the integration folder, update its paths in `pyproject.toml` too.
 Add tests under `tests/`; pytest adds the integration folder to its import path.
-The template does not yet include a test suite.
+Tests cover entity mappings, commands, setup validation, and connection lifecycle.
 
 ty checks the integration source using the configured Python version and import
 paths. Annotate new integration code so type checks remain useful.
 
 ### Format Code
 ```shell
-uv run ruff format intg-template
+uv run ruff format intg-loxone
 ```
 
 Configure your editor to use Ruff for formatting and import sorting.
@@ -42,5 +39,5 @@ Configure your editor to use Ruff for formatting and import sorting.
 ### Sort Imports
 
 ```shell
-uv run ruff check --select I --fix intg-template
+uv run ruff check --select I --fix intg-loxone
 ```

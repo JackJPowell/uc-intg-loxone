@@ -1,9 +1,8 @@
-# JVC integration for Remote Two
-The Unfolded Circle JVC integration for Remote Two is part of the firmware.
+# Loxone integration for Unfolded Circle Remote
 
 ## Licenses
-These are the licenses for the libraries we use in the shipped product as well as for development.
-### Licenses for OSS used in JVC integration are reproduced below
-THE FOLLOWING SETS FORTH ATTRIBUTION NOTICES FOR THIRD PARTY SOFTWARE THAT MAY BE CONTAINED IN PORTIONS OF THE PRODUCT.
+
+Third-party software attribution for the Loxone integration.
+Runtime dependencies include pyloxone-api, licensed under AGPL-3.0-only.
 
 ---

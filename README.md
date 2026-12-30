@@ -1,196 +1,116 @@
-# Unfolded Circle Integration Template
+[![Discord](https://badgen.net/discord/online-members/zGVYf58)](https://discord.gg/zGVYf58)
+![GitHub Release](https://img.shields.io/github/v/release/jackjpowell/uc-intg-loxone)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/jackjpowell/uc-intg-loxone/total)
+<a href="#"><img src="https://img.shields.io/maintenance/yes/2027.svg"></a>
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy_Me_A_Coffee&nbsp;☕-FFDD00?logo=buy-me-a-coffee&logoColor=white&labelColor=grey)](https://buymeacoffee.com/jackpowell)
 
-A template repository for creating [Unfolded Circle Remote Two/3](https://www.unfoldedcircle.com/) integration drivers using the [ucapi-framework](https://github.com/jackjpowell/ucapi-framework).
+# Loxone integration for Unfolded Circle Remote
 
-## Getting Started
+Control Loxone Miniserver devices from Remote Two/3 using
+[pyloxone-api](https://pypi.org/project/pyloxone-api/) and
+[ucapi-framework](https://github.com/JackJPowell/ucapi-framework).
+Requires Python 3.14 or newer.
 
-1. **Clone or use this template** to create your own integration repository
-2. **Rename the integration folder** from `intg-template` to `intg-yourdevice`
-3. **Update the following files** with your device-specific information:
-   - `driver.json` - Integration metadata (name, description, developer info)
-   - `intg-template/const.py` - Device configuration and constants
-   - `intg-template/device.py` - Device communication logic
-   - `intg-template/media_player.py` - Media player entity implementation
-   - `intg-template/setup.py` - Setup flow and configuration forms
-   - `intg-template/discover.py` - Device discovery (if applicable)
+The integration reads the authenticated `LoxAPP3.json` structure, groups controls
+by entity type, and receives live state values over the library's WebSocket.
+Each Miniserver uses its serial number as its identifier; each entity also
+includes the control's action UUID. Room names become entity areas.
 
-## Project Structure
+| Remote entity / module | Loxone control types | Features |
+| --- | --- | --- |
+| Light / `light.py` | Dimmer, EIBDimmer | On/off, toggle, brightness |
+| Light / `light.py` | ColorPickerV2 | Brightness, HSV colour where supported, colour temperature |
+| Light / `light.py` | LightControllerV2 | On/off and toggle; individual subcontrols appear as lights |
+| Switch / `switch.py` | Switch, TimedSwitch | On/off and toggle; timed activation sends a pulse |
+| Cover / `cover.py` | Jalousie | Open, close, stop, position, tilt position when available |
+| Cover / `cover.py` | Gate, Window | Open, close, stop; position for Window |
+| Button / `button.py` | Pushbutton | Push |
+| Sensor / `sensor.py` | InfoOnlyAnalog, InfoOnlyDigital, PresenceDetector | Native numeric or binary readings and units |
+| Sensor / `sensor.py` | InfoOnlyText, TextInput, TextState | Read-only text |
+| Climate / `climate.py` | IRoomControllerV2, AcControl | Current/target temperature, HVAC mode, on/off |
+| Media player / `media_player.py` | AudioZoneV2 | Play/pause, stop via pause, next/previous, volume |
+| Number / `number.py` | Slider, ValueSelector | Set, increment/decrement with bounds |
 
+Unknown values remain unknown until the Miniserver sends them. Commands do not
+invent a successful state change. The library queues commands; an OK response
+means the command was accepted for sending, with actual state confirmed by events.
+
+Lighting-controller activation restores the last mood (`changeTo/99`); off selects
+mood zero. Lighting controllers expose their outputs separately for dimming and
+colour control. To change a room-controller V2 target, first select a manual HVAC
+mode (HEAT, COOL, or HEAT_COOL). AUTO uses the Miniserver's schedule. Temperature
+units follow the control format or the Miniserver's temperature setting.
+
+Setup is manual. Add the integration in the Remote's configurator and enter:
+
+1. Miniserver IP address, hostname, or `connect.loxonecloud.com/<serial>`.
+2. Port (default 8080; use the port configured on your Miniserver).
+3. Loxone username and password with permission to access the controls.
+4. A current authenticator code if two-step verification is enabled.
+5. Optionally a friendly name. TLS certificate verification defaults to enabled.
+
+Use an `https://` address for TLS. Certificate verification can be disabled for a
+Miniserver using a self-signed certificate. Setup authenticates and retrieves the
+serial number before saving the device. The token, its server binding, and its
+public key pin are persisted through the library's token-store interface, including
+refreshes. Treat the integration's configuration directory as secret: it contains
+credentials and authentication tokens. A revoked token or changed credentials may
+require setting up the Miniserver again.
+
+`ExternalClientDevice` is used because the library owns the WebSocket, protocol,
+authentication and keepalive handling. The framework handles connect/disconnect,
+connection events, watchdog recovery, retry backoff, standby and shutdown. The
+integration implements only client hooks, a cancellable listener task, state
+mapping and commands. Authentication readiness is awaited before entity registration.
+On a session failure, the library supervisor is stopped before its retry loop so
+the framework remains responsible for reconnecting. Partial startups are cleaned
+up, old-client callbacks are ignored, and each reconnect reloads the structure.
+
+The library also provides secured commands, control history/notes, daytimer/weather
+tables and Remote Connect. Remote Connect is available through the host field;
+history/notes and table data are not exposed as Remote entities. Secured controls
+and unsupported control types (including older room controllers, alarms, intercoms,
+and energy-management blocks) are skipped. No automatic network discovery is provided.
+After changing the Miniserver's control definitions, reconnect or restart the
+integration and refresh the available entities in the Remote configurator.
+
+Run locally:
+
+```shell
+uv sync --group dev
+uv run python intg-loxone/driver.py
 ```
-├── driver.json              # Integration metadata and configuration
-├── intg-template/           # Main integration code (rename this folder)
-│   ├── const.py             # Constants and device configuration dataclass
-│   ├── device.py            # Device communication and state management
-│   ├── discover.py          # Network device discovery
-│   ├── driver.py            # Main entry point
-│   ├── media_player.py      # Media player entity
-│   └── setup.py             # Setup flow and user configuration
-├── config/                  # Runtime configuration storage
-├── Dockerfile               # Container build configuration
-├── pyproject.toml           # Python dependencies and tool groups
-└── uv.lock                  # Preferred dependency baseline
+
+Set `UC_CONFIG_HOME` to a writable configuration directory. Logging is controlled
+by the framework's `UC_LOG_LEVEL` setting.
+
+Verify changes:
+
+```shell
+uv run ruff check intg-loxone tests
+uv run ruff format --check intg-loxone tests
+uv run ty check
+uv run pytest
 ```
 
-## Development
+Tests use a fake library client and do not contact or control a real Miniserver.
+Live hardware validation is still required before a release.
 
-### Prerequisites
+Build and run with Docker:
 
-- Python 3.14 or newer
-- [uv](https://docs.astral.sh/uv/getting-started/installation/) (latest; CI and Docker also use latest)
-- Docker (optional, for containerized deployment)
+```shell
+docker build -t uc-intg-loxone .
+docker run --rm --network host -v ./config:/config uc-intg-loxone
+```
 
-### Local Development
+The container starts `intg-loxone/driver.py` and stores configuration in `/config`.
+The development compose file also provides the UC Core Simulator and automatic
+Python reloads:
 
-1. Install runtime and development dependencies:
-   ```bash
-   uv sync
-   ```
-
-2. Enable the tag version check once per clone:
-   ```bash
-   bash setup.sh
-   ```
-
-3. Run the integration:
-   ```bash
-   uv run python intg-template/driver.py
-   ```
-
-Declare runtime dependencies with `uv add LIBRARY` and tooling with
-`uv add --group test TOOL`, `uv add --group lint TOOL`, or `uv add --group typing TOOL`.
-Commit both `pyproject.toml` and `uv.lock`. The `dev` group includes these groups
-and `build`; `build` retains `pip-licenses` for license generation.
-See [code guidelines](docs/code_guidelines.md) for tool commands.
-
-`uv sync`, `uv run`, and `uv lock` automatically refresh stale lockfile metadata,
-including version-only changes. Existing compatible pins remain preferred; use
-`uv lock --upgrade-package PACKAGE` for deliberate upgrades. CI and Docker may
-refresh their own lockfile copies without committing them back. Keep the committed
-lockfile current to reduce differences between separately resolved builds.
-
-The existing development container and Core Simulator can be started with:
-
-```bash
+```shell
 docker compose -f dev/docker-compose.yml up --build
 ```
 
-It retains nodemon reload and the `/app` source mount; dependencies are installed
-at image build time in `/opt/venv` outside that mount. Rebuild after dependency
-changes. Update `.python-version` and both existing Docker base images together
-when changing Python versions.
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `UC_LOG_LEVEL` | Logging level (DEBUG, INFO, WARNING, ERROR) | `DEBUG` |
-| `UC_CONFIG_HOME` | Configuration directory path | `/config` |
-| `UC_INTEGRATION_INTERFACE` | Network interface to bind | `0.0.0.0` |
-| `UC_INTEGRATION_HTTP_PORT` | HTTP port for the integration | `9090` |
-| `UC_DISABLE_MDNS_PUBLISH` | Disable mDNS advertisement | `false` |
-
-## Deployment
-
-### Install on Remote
-
-1. Build the integration package (tar.gz file)
-2. Upload via the Remote's web configurator under Integrations
-3. Configure your device through the setup wizard
-
-### Releases
-
-Update `driver.json`, `[project].version` in `pyproject.toml`, and `CHANGELOG.md`
-(with a `## vX.Y.Z` heading, optionally followed by a date), then run `uv lock` and commit the changes. Push a
-`vX.Y.Z` tag at that commit, or run **Build & Release** manually with `X.Y.Z`
-(without `v`) on the matching commit. The hook checks the tagged commit, and CI
-checks the checked-out release metadata. No release-please workflow is used.
-
-The workflow builds natively on `ubuntu-22.04-arm` (glibc 2.35) with Python 3.14:
-
-```bash
-uv run --no-dev --group build pyinstaller --clean --onedir \
-  --name intg-your_device_driver --collect-all zeroconf intg-template/driver.py
-```
-
-It packages `uc-intg-<driver_id>-<version>-aarch64.tar.gz` with `driver.json` and
-`bin/driver` plus `bin/_internal/` directly at the archive root. The installer hash
-file uses `sha256  <digest>  <archive>`. Docker builds for `linux/amd64` and
-`linux/arm64` run concurrently, publishing to the existing GHCR destination with
-`latest` and `vX.Y.Z` tags for both tag and manual releases. The public, non-draft,
-non-prerelease GitHub release waits for both builds and uses that version's changelog.
-
-uv intentionally tracks the latest release in CI and Docker; independently started
-builds may therefore use different tool versions. The lockfile remains committed.
-Before accepting a release, run ARM64 CI, inspect the interpreter, bootloader and
-native libraries against the glibc baseline, verify both Docker architectures, and
-test on a device with glibc 2.38. A local x86_64 build does not establish device compatibility.
-
-### Docker
-
-```bash
-docker run -d \
-  --name=uc-intg-yourdevice \
-  --network host \
-  -v $(pwd)/config:/config \
-  --restart unless-stopped \
-  ghcr.io/yourusername/uc-intg-yourdevice:latest
-```
-
-### Docker Compose
-
-Both images and the development reload command explicitly use
-`/opt/venv/bin/python`, so a persisted `PATH` cannot select a different Python.
-After upgrading an existing deployment, remove any persisted custom startup
-command to use the image default, or replace it with
-`/opt/venv/bin/python -u intg-template/driver.py` (keep any application arguments).
-For Compose, the equivalent override is
-`command: ["/opt/venv/bin/python", "-u", "intg-template/driver.py"]`.
-Recreate the container with its existing configuration volume mounted at `/config`;
-retain the same host directory or named volume and do not delete it (avoid
-`docker compose down -v`). Keep existing ports and other deployment settings.
-
-```yaml
-services:
-  uc-intg-yourdevice:
-    image: ghcr.io/yourusername/uc-intg-yourdevice:latest
-    container_name: uc-intg-yourdevice
-    network_mode: host
-    volumes:
-      - ./config:/config
-    restart: unless-stopped
-```
-
-## Customization Guide
-
-### Adding Entity Types
-
-The template includes a Media Player entity. To add additional entity types:
-
-1. Create a new entity file (e.g., `light.py`, `switch.py`, `climate.py`)
-2. Import and add the entity class to `driver.py`:
-   ```python
-   driver = BaseIntegrationDriver(device_class=Device, entity_classes=[DeviceMediaPlayer, DeviceLight])
-   ```
-
-### Implementing Device Communication
-
-In `device.py`, implement the communication methods for your device:
-
-1. `connect()` - Establish connection to the device
-2. `disconnect()` - Clean up connection
-3. `verify_connection()` - Check device availability and get current state
-4. Device-specific methods (power control, volume, etc.)
-
-### Customizing the Setup Flow
-
-In `setup.py`, modify the `_MANUAL_INPUT_SCHEMA` to add fields for your device's configuration (IP, port, credentials, etc.).
-
-## Resources
-
-- [UC Integration Python Library](https://github.com/aitatoi/integration-python-library)
-- [UCAPI Framework](https://github.com/jackjpowell/ucapi-framework)
-- [Unfolded Circle Developer Documentation](https://github.com/unfoldedcircle/core-api)
-
-## License
-
-Mozilla Public License Version 2.0 - see [LICENSE](LICENSE) for details.
+The integration source retains its MPL-2.0 license. The runtime library
+[pyloxone-api](https://github.com/JoDehli/pyloxone-api) is AGPL-3.0-only;
+see [dependency license generation](docs/licenses.md) for distribution notices.

@@ -1,23 +1,24 @@
 {
-  "driver_id": "your_device_driver",
+  "driver_id": "loxone",
   "version": "0.1.0",
   "min_core_api": "0.20.0",
-  "name": { "en": "Your Device Name" },
+  "name": {
+    "en": "Loxone"
+  },
   "icon": "uc:integration",
   "description": {
-    "en": "Control your network-connected device"
+    "en": "Control Loxone Miniserver lights, switches, covers, climate, audio and sensors."
   },
   "developer": {
-    "name": "Your Name",
-    "email": "your.email@example.com",
-    "url": "https://github.com/yourusername"
+    "name": "Jack Powell",
+    "url": "https://github.com/JackJPowell"
   },
-  "home_page": "https://github.com/yourusername/uc-intg-yourdevice",
+  "home_page": "https://github.com/JackJPowell/uc-intg-loxone",
   "setup_data_schema": {
     "title": {
       "en": "Integration setup",
       "de": "Integrationssetup",
-      "fr": "Configuration de l'intégration"
+      "fr": "Configuration de l'int\u00e9gration"
     },
     "settings": [
       {
@@ -30,17 +31,23 @@
         "field": {
           "label": {
             "value": {
-              "en": "This integration will allow you to control your device from your Unfolded Circle Remote."
+              "en": "Connect a Loxone Miniserver to your Unfolded Circle Remote."
             }
           }
         }
       },
       {
         "id": "uc.expert",
-        "label": { "en": "Advanced setup" },
-        "field": { "checkbox": { "value": false } }
+        "label": {
+          "en": "Advanced setup"
+        },
+        "field": {
+          "checkbox": {
+            "value": false
+          }
+        }
       }
     ]
   },
-  "release_date": "2026-12-23"
+  "release_date": "2026-12-30"
 }

@@ -13,4 +13,4 @@ jobs:
       actions: read
       packages: write
     with:
-      pyinstaller-args: '["--strip", "--collect-all", "pyloxone_api", "Crypto"]'
+      pyinstaller-args: '["--strip", "--collect-all=pyloxone_api", "--collect-all=Crypto"]'

@@ -1,5 +1,9 @@
 # Loxone integration changelog
 
+## 0.1.3
+
+- Fix setup failing after submitting Miniserver connection details with the certificate verification option.
+
 ## 0.1.2
 
 - Add setup logging

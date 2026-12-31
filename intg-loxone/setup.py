@@ -52,6 +52,14 @@ class DeviceSetupFlow(BaseSetupFlow[DeviceConfig]):
             username = str(input_values.get("username", "")).strip()
             password = input_values.get("password", "")
             port = int(input_values.get("port", 8080))
+            verify_ssl = input_values.get("verify_ssl", True)
+            if isinstance(verify_ssl, str):
+                verify_ssl = verify_ssl.strip().lower()
+                if verify_ssl not in ("true", "false"):
+                    raise ValueError("verify_ssl must be true or false")
+                verify_ssl = verify_ssl == "true"
+            if not isinstance(verify_ssl, bool):
+                raise ValueError("verify_ssl must be a boolean")
             if not address or not username or not password or not 1 <= port <= 65535:
                 return self.get_manual_entry_form()
             config = DeviceConfig(
@@ -61,7 +69,7 @@ class DeviceSetupFlow(BaseSetupFlow[DeviceConfig]):
                 username=username,
                 password=password,
                 port=port,
-                verify_ssl=input_values.get("verify_ssl", True),
+                verify_ssl=verify_ssl,
             )
             client = LoxoneConnection(
                 address,

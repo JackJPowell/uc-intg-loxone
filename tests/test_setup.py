@@ -71,3 +71,40 @@ def test_setup_invalid_values_log_exception_and_redisplay_form(monkeypatch, capl
 
 def test_missing_fields_redisplay_form():
     assert isinstance(asyncio.run(flow().query_device({})), RequestUserInput)
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [(True, True), (False, False), ("true", True), ("false", False), (" TRUE ", True), (" FALSE ", False)],
+)
+def test_setup_normalizes_certificate_verification(monkeypatch, value, expected):
+    client = Mock(open=AsyncMock(), close=AsyncMock())
+    client.structure_file = {"msInfo": {"serialNr": "123456"}}
+    factory = Mock(return_value=client)
+    monkeypatch.setattr(loxone_setup, "LoxoneConnection", factory)
+
+    result = asyncio.run(
+        flow().query_device(
+            {"address": "host", "username": "user", "password": "pass", "port": "8080", "verify_ssl": value}
+        )
+    )
+
+    assert isinstance(result, DeviceConfig)
+    assert result.verify_ssl is expected
+    assert factory.call_args.kwargs["verify_ssl"] is expected
+    assert factory.call_args.kwargs["port"] == 8080
+    client.open.assert_awaited_once()
+    client.close.assert_awaited_once()
+
+
+@pytest.mark.parametrize("value", [None, "", "invalid", 0, 1])
+def test_setup_rejects_invalid_certificate_verification(monkeypatch, value):
+    factory = Mock()
+    monkeypatch.setattr(loxone_setup, "LoxoneConnection", factory)
+
+    result = asyncio.run(
+        flow().query_device({"address": "host", "username": "user", "password": "pass", "verify_ssl": value})
+    )
+
+    assert isinstance(result, RequestUserInput)
+    factory.assert_not_called()
